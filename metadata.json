@@ -1,0 +1,6 @@
+{
+  "name": "Al-Farabi Kaizen Hub",
+  "description": "Приложение для подачи и отслеживания проблем кампуса и Kaizen-инициатив в КазНУ им. аль-Фараби",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

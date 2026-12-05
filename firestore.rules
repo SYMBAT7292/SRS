@@ -1,0 +1,236 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          'email_verified' in request.auth.token &&
+          request.auth.token.email_verified == true &&
+          'email' in request.auth.token &&
+          request.auth.token.email == 'smadiyarsymbat@gmail.com'
+        )
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.department is string && data.department.size() <= 80 &&
+             data.selectedViewRole in ['USER', 'STAFF', 'ADMIN'] &&
+             data.staffMemberId is string && data.staffMemberId.size() <= 40;
+    }
+
+    function isValidTicket(data) {
+      return data.ticketNumber is string && data.ticketNumber.size() >= 1 && data.ticketNumber.size() <= 20 &&
+             data.type in ['PROBLEM', 'KAIZEN'] &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 150 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 1500 &&
+             data.location is string && data.location.size() <= 150 &&
+             data.proposedSolution is string && data.proposedSolution.size() <= 1000 &&
+             data.expectedEffect is string && data.expectedEffect.size() <= 1000 &&
+             data.photoUri is string && data.photoUri.size() <= 500 &&
+             data.status in [
+               'NEW', 'UNDER_REVIEW', 'ASSIGNED', 'IN_PROGRESS', 'ON_VERIFICATION',
+               'COMPLETED', 'CLOSED', 'RETURNED_FOR_REVISION', 'REJECTED',
+               'APPROVED', 'PLANNED', 'IMPLEMENTING', 'IMPLEMENTED'
+             ] &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.executorId is string && data.executorId.size() <= 60 &&
+             data.executorName is string && data.executorName.size() <= 100 &&
+             data.executorUid is string && data.executorUid.size() <= 128 &&
+             data.deadlineEpochMs is int && data.deadlineEpochMs >= 0 &&
+             data.adminComment is string && data.adminComment.size() <= 1000 &&
+             data.rejectionReason is string && data.rejectionReason.size() <= 1000 &&
+             data.delayReason is string && data.delayReason.size() <= 1000 &&
+             data.executorReport is string && data.executorReport.size() <= 1500 &&
+             data.beforePhotoUri is string && data.beforePhotoUri.size() <= 500 &&
+             data.afterPhotoUri is string && data.afterPhotoUri.size() <= 500 &&
+             data.rating is int && data.rating >= 0 && data.rating <= 5 &&
+             data.ratingComment is string && data.ratingComment.size() <= 1000 &&
+             data.historyLog is list && data.historyLog.size() <= 50 &&
+             (data.historyLog.size() == 0 || data.historyLog[0] is string) &&
+             data.displayDateTime is string && data.displayDateTime.size() >= 1 && data.displayDateTime.size() <= 40;
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.ticketNumber is string && data.ticketNumber.size() >= 1 && data.ticketNumber.size() <= 20 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             data.readFlag is bool &&
+             data.displayTime is string && data.displayTime.size() >= 1 && data.displayTime.size() <= 40;
+    }
+
+    function isValidBranding(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.logoLabel is string && data.logoLabel.size() <= 100 &&
+             data.customLogoActive is bool;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'department', 'selectedViewRole', 'staffMemberId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'department', 'selectedViewRole', 'staffMemberId', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'department', 'selectedViewRole', 'staffMemberId', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /notifications/{notifId} {
+        allow get: if isSignedIn() && isValidId(notifId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(notifId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'ticketNumber', 'title', 'message', 'readFlag', 'displayTime', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'ticketNumber', 'title', 'message', 'readFlag', 'displayTime', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidNotification(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(notifId) &&
+                         request.auth.uid == userId &&
+                         isValidNotification(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['readFlag']);
+
+        allow delete: if isSignedIn() && isValidId(notifId) && request.auth.uid == userId;
+      }
+
+      match /branding/{docId} {
+        allow get: if isSignedIn() && isValidId(docId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(docId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'logoLabel', 'customLogoActive', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'logoLabel', 'customLogoActive', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidBranding(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(docId) &&
+                         request.auth.uid == userId &&
+                         isValidBranding(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['logoLabel', 'customLogoActive', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(docId) && request.auth.uid == userId;
+      }
+    }
+
+    match /tickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (
+        isAdmin() ||
+        existing().authorId == request.auth.uid ||
+        existing().executorUid == request.auth.uid
+      );
+
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.authorId == request.auth.uid ||
+        resource.data.executorUid == request.auth.uid
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(ticketId) &&
+                       isValidTicket(incoming()) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ticketNumber', 'type', 'title', 'category', 'description', 'location',
+                         'proposedSolution', 'expectedEffect', 'photoUri', 'status', 'priority',
+                         'authorId', 'authorName', 'executorId', 'executorName', 'executorUid',
+                         'deadlineEpochMs', 'adminComment', 'rejectionReason', 'delayReason',
+                         'executorReport', 'beforePhotoUri', 'afterPhotoUri', 'rating',
+                         'ratingComment', 'historyLog', 'displayDateTime', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ticketNumber', 'type', 'title', 'category', 'description', 'location',
+                         'proposedSolution', 'expectedEffect', 'photoUri', 'status', 'priority',
+                         'authorId', 'authorName', 'executorId', 'executorName', 'executorUid',
+                         'deadlineEpochMs', 'adminComment', 'rejectionReason', 'delayReason',
+                         'executorReport', 'beforePhotoUri', 'afterPhotoUri', 'rating',
+                         'ratingComment', 'historyLog', 'displayDateTime', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(ticketId) &&
+                       isValidTicket(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().authorId == request.auth.uid &&
+                           existing().status in ['COMPLETED', 'IMPLEMENTED'] &&
+                           incoming().status in ['CLOSED', 'RETURNED_FOR_REVISION'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rating', 'ratingComment', 'historyLog', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().executorUid == request.auth.uid &&
+                           !(existing().status in ['CLOSED', 'REJECTED']) &&
+                           incoming().status in ['IN_PROGRESS', 'IMPLEMENTING', 'ON_VERIFICATION'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'delayReason', 'beforePhotoUri', 'afterPhotoUri', 'executorReport', 'historyLog', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(ticketId) && isAdmin();
+    }
+  }
+}

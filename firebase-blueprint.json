@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Профиль пользователя системы Al-Farabi Kaizen Hub",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID пользователя Firebase Auth" },
+        "fullName": { "type": "string", "description": "ФИО студента, преподавателя или сотрудника КазНУ" },
+        "department": { "type": "string", "description": "Факультет или подразделение КазНУ" },
+        "selectedViewRole": { "type": "string", "enum": ["USER", "STAFF", "ADMIN"], "description": "Выбранный интерфейс роли" },
+        "staffMemberId": { "type": "string", "description": "Идентификатор профиля сотрудника" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Дата создания (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Дата обновления (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "fullName", "department", "selectedViewRole", "staffMemberId", "createdAt", "updatedAt"]
+    },
+    "KaizenTicket": {
+      "title": "KaizenTicket",
+      "description": "Обращение (проблема кампуса или Kaizen-предложение) в КазНУ им. аль-Фараби",
+      "type": "object",
+      "properties": {
+        "ticketNumber": { "type": "string", "description": "Уникальный номер обращения (KZ-001, KZ-002...)" },
+        "type": { "type": "string", "enum": ["PROBLEM", "KAIZEN"], "description": "Тип обращения" },
+        "title": { "type": "string", "description": "Наименование проблемы или инициативы" },
+        "category": { "type": "string", "description": "Категория обращения" },
+        "description": { "type": "string", "description": "Подробное описание" },
+        "location": { "type": "string", "description": "Корпус и аудитория КазНУ" },
+        "proposedSolution": { "type": "string", "description": "Предлагаемый способ решения" },
+        "expectedEffect": { "type": "string", "description": "Ожидаемый эффект от внедрения" },
+        "photoUri": { "type": "string", "description": "Ссылка или ресурс фотографии проблемы/идеи" },
+        "status": {
+          "type": "string",
+          "enum": ["NEW", "UNDER_REVIEW", "ASSIGNED", "IN_PROGRESS", "ON_VERIFICATION", "COMPLETED", "CLOSED", "RETURNED_FOR_REVISION", "REJECTED", "APPROVED", "PLANNED", "IMPLEMENTING", "IMPLEMENTED"]
+        },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "authorId": { "type": "string", "description": "UID автора обращения" },
+        "authorName": { "type": "string", "description": "ФИО автора обращения" },
+        "executorId": { "type": "string", "description": "Код сотрудника КазНУ" },
+        "executorName": { "type": "string", "description": "ФИО и должность исполнителя" },
+        "executorUid": { "type": "string", "description": "UID исполнителя при привязке к аккаунту" },
+        "deadlineEpochMs": { "type": "integer", "description": "Срок выполнения (мс)" },
+        "adminComment": { "type": "string", "description": "Комментарий администратора / оценка целесообразности" },
+        "rejectionReason": { "type": "string", "description": "Причина отклонения" },
+        "delayReason": { "type": "string", "description": "Причина задержки" },
+        "executorReport": { "type": "string", "description": "Отчёт исполнителя" },
+        "beforePhotoUri": { "type": "string", "description": "Фото ДО" },
+        "afterPhotoUri": { "type": "string", "description": "Фото ПОСЛЕ" },
+        "rating": { "type": "integer", "description": "Оценка пользователя от 1 до 5 (0 если не оценено)" },
+        "ratingComment": { "type": "string", "description": "Комментарий пользователя при оценке" },
+        "historyLog": { "type": "array", "description": "История операций по обращению" },
+        "displayDateTime": { "type": "string", "description": "Отформатированная дата и время подачи" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Серверная отметка создания" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Серверная отметка обновления" }
+      },
+      "required": [
+        "ticketNumber", "type", "title", "category", "description", "location",
+        "proposedSolution", "expectedEffect", "photoUri", "status", "priority",
+        "authorId", "authorName", "executorId", "executorName", "executorUid",
+        "deadlineEpochMs", "adminComment", "rejectionReason", "delayReason",
+        "executorReport", "beforePhotoUri", "afterPhotoUri", "rating",
+        "ratingComment", "historyLog", "displayDateTime", "createdAt", "updatedAt"
+      ]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Внутреннее уведомление об изменении статуса обращения",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ticketNumber": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "readFlag": { "type": "boolean" },
+        "displayTime": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "ticketNumber", "title", "message", "readFlag", "displayTime", "createdAt"]
+    },
+    "BrandingConfig": {
+      "title": "BrandingConfig",
+      "description": "Настройки фирменного стиля и логотипа КазНУ",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "logoLabel": { "type": "string" },
+        "customLogoActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "logoLabel", "customLogoActive", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Профили пользователей"
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/KaizenTicket" },
+      "description": "Обращения и Kaizen-предложения КазНУ"
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Уведомления пользователя"
+    },
+    "/users/{userId}/branding/{docId}": {
+      "schema": { "$ref": "#/entities/BrandingConfig" },
+      "description": "Настройки брендирования пользователя"
+    }
+  }
+}
